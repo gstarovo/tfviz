@@ -127,7 +127,7 @@ class Visualizer(object):
                 self.draw_node(node, depth)
 
             node = node.child
-                
+
 
     def generate(self):
         """Generate Mermaid sequence diagram from conversation"""
@@ -171,12 +171,14 @@ class Visualizer(object):
         return (None, None)
 
     def _describe_expect(self, node):
-        """Generate description for an expect node"""
+        """Generate description for an expect node.
+
+        Expect classes start with 'Expect'; the prefix is removed and the rest
+        is returned (e.g. ExpectServerHello -> ServerHello).
+        """
         class_name = node.__class__.__name__
 
-        if isinstance(node, ExpectClose):
-            return "Connection closed"
-        elif isinstance(node, ExpectNoMessage):
+        if isinstance(node, ExpectNoMessage):
             return None  # Don't show timeout expectations
         elif isinstance(node, ExpectAlert):
             level_str = ""
@@ -198,74 +200,22 @@ class Visualizer(object):
             else:
                 return "Alert"
 
-        # For handshake messages
-        if class_name == "ExpectServerHello":
-            return "ServerHello"
-        elif class_name == "ExpectServerHello2":
-            return "ServerHello (SSLv2)"
-        elif class_name == "ExpectHelloRetryRequest":
-            return "HelloRetryRequest"
-        elif class_name == "ExpectCertificate":
-            return "Certificate"
-        elif class_name == "ExpectCompressedCertificate":
-            return "CompressedCertificate"
-        elif class_name == "ExpectCertificateVerify":
-            return "CertificateVerify"
-        elif class_name == "ExpectServerKeyExchange":
-            return "ServerKeyExchange"
-        elif class_name == "ExpectCertificateRequest":
-            return "CertificateRequest"
-        elif class_name == "ExpectServerHelloDone":
-            return "ServerHelloDone"
-        elif class_name == "ExpectChangeCipherSpec":
-            return "ChangeCipherSpec"
-        elif class_name == "ExpectFinished":
-            return "Finished"
-        elif class_name == "ExpectEncryptedExtensions":
-            return "EncryptedExtensions"
-        elif class_name == "ExpectNewSessionTicket":
-            return "NewSessionTicket"
-        elif class_name == "ExpectHelloRequest":
-            return "HelloRequest"
-        elif class_name == "ExpectApplicationData":
-            return "ApplicationData"
-        elif class_name == "ExpectHeartbeat":
-            return "Heartbeat"
-        elif class_name == "ExpectCertificateStatus":
-            return "CertificateStatus"
-        elif class_name == "ExpectKeyUpdate":
-            return "KeyUpdate"
-        elif class_name == "ExpectVerify":
-            return "Verify (SSLv2)"
-        elif class_name == "ExpectSSL2Alert":
-            return "Alert (SSLv2)"
-
-        # Generic fallback
         if class_name.startswith("Expect"):
             return class_name[6:]  # Remove "Expect" prefix
         return class_name
 
     def _describe_generator(self, node):
-        """Generate description for a generator node"""
+        """Generate description for a generator node.
+
+        Generator classes end with 'Generator'; the suffix is removed and the
+        rest is returned (e.g. ClientHelloGenerator -> ClientHello).
+        Special cases: Alert, PopMessageFromList, FlushMessageList,
+        RawMessage/PlaintextMessage/RawSocketWrite (with description),
+        ClientMasterKey (SSLv2).
+        """
         class_name = node.__class__.__name__
 
-        if class_name == "ClientHelloGenerator":
-            return "ClientHello"
-        elif class_name == "ClientKeyExchangeGenerator":
-            return "ClientKeyExchange"
-        elif class_name == "ClientMasterKeyGenerator":
-            return "ClientMasterKey (SSLv2)"
-        elif class_name == "CertificateGenerator":
-            return "Certificate"
-        elif class_name == "CompressedCertificateGenerator":
-            return "CompressedCertificate"
-        elif class_name == "CertificateVerifyGenerator":
-            return "CertificateVerify"
-        elif class_name == "ChangeCipherSpecGenerator":
-            return "ChangeCipherSpec"
-        elif class_name == "FinishedGenerator":
-            return "Finished"
-        elif class_name == "AlertGenerator":
+        if class_name == "AlertGenerator":
             level_str = ""
             desc_str = ""
             if hasattr(node, 'level') and node.level is not None:
@@ -279,12 +229,10 @@ class Visualizer(object):
                 return f"Alert({desc_str})"
             else:
                 return "Alert"
-        elif class_name == "ApplicationDataGenerator":
-            return "ApplicationData"
-        elif class_name == "HeartbeatGenerator":
-            return "Heartbeat"
-        elif class_name == "KeyUpdateGenerator":
-            return "KeyUpdate"
+        elif class_name == "PopMessageFromList":
+            return "Message (from list)"
+        elif class_name == "FlushMessageList":
+            return "Flush message list"
         elif class_name == "RawMessageGenerator":
             if hasattr(node, 'description') and node.description:
                 return f"RawMessage({node.description})"
@@ -297,12 +245,9 @@ class Visualizer(object):
             if hasattr(node, 'description') and node.description:
                 return f"RawSocketWrite({node.description})"
             return "RawSocketWrite"
-        elif class_name == "PopMessageFromList":
-            return "Message (from list)"
-        elif class_name == "FlushMessageList":
-            return "Flush message list"
+        elif class_name == "ClientMasterKeyGenerator":
+            return "ClientMasterKey (SSLv2)"
 
-        # Generic fallback
         if class_name.endswith("Generator"):
             return class_name[:-9]  # Remove "Generator" suffix
         return class_name
